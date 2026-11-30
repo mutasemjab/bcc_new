@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/di.dart';
+import '../../../core/utils/share_origin.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../domain/entities/message_entity.dart';
 import '../domain/usecases/chat_extras.dart';
@@ -81,5 +82,11 @@ Future<void> exportChat(BuildContext context, ConversationState state) async {
   final file = File('${dir.path}/BCC Chat - ${safe.isEmpty ? 'chat' : safe}.txt');
   await file.writeAsString(buf.toString());
   if (!context.mounted) return;
-  await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], subject: 'Chat with ${state.title}'));
+  await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile(file.path)],
+      subject: 'Chat with ${state.title}',
+      sharePositionOrigin: shareOrigin(context),
+    ),
+  );
 }

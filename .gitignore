@@ -4,7 +4,6 @@
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
-pubspec.lock
 *.iml
 .idea/
 .vscode/
@@ -18,3 +17,6 @@ GoogleService-Info.plist
 
 # Secrets
 *.env
+*.p8
+*.p12
+*.mobileprovision

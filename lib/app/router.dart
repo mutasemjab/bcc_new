@@ -30,6 +30,7 @@ import 'splash_page.dart';
 
 /// Builds the router. Auth-driven redirects come from [SessionBloc].
 GoRouter buildRouter(SessionBloc session) {
+  String? pendingGroupLink;
   return GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: _StreamListenable(session.stream),
@@ -37,6 +38,11 @@ GoRouter buildRouter(SessionBloc session) {
       final loc = state.matchedLocation;
       final s = session.state;
       final onAuth = loc.startsWith(AppRoutes.welcome);
+      // Preserve an invite opened from iOS Universal Links while session
+      // restoration, sign-in or profile setup redirects through other pages.
+      if (RegExp(r'^/join/[A-Za-z0-9]+/[A-Za-z0-9]+$').hasMatch(loc)) {
+        pendingGroupLink = loc;
+      }
       switch (s) {
         case SessionUnknown():
           return loc == AppRoutes.splash ? null : AppRoutes.splash;
@@ -45,6 +51,10 @@ GoRouter buildRouter(SessionBloc session) {
         case SessionNeedsProfile():
           return loc == AppRoutes.profileSetup ? null : AppRoutes.profileSetup;
         case SessionAuthenticated():
+          if (pendingGroupLink case final destination?) {
+            pendingGroupLink = null;
+            if (loc != destination) return destination;
+          }
           if (onAuth || loc == AppRoutes.splash || loc == AppRoutes.profileSetup) return AppRoutes.home;
           return null;
       }

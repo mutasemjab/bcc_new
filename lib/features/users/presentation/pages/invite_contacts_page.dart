@@ -7,6 +7,7 @@ import '../../../../app/di.dart';
 import '../../../../core/config/env.dart';
 import '../../../../core/services/contacts_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/share_origin.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../contact_sync.dart';
@@ -74,12 +75,17 @@ class _InviteContactsPageState extends State<InviteContactsPage> {
             ),
           ),
     );
+    if (!mounted) return;
     if (choice == 'sms') {
       final uri = Uri(scheme: 'sms', path: phone, queryParameters: {'body': text});
-      if (!await launchUrl(uri)) await SharePlus.instance.share(ShareParams(text: text));
+      if (!await launchUrl(uri) && mounted) await _share(text);
     } else if (choice == 'share') {
-      await SharePlus.instance.share(ShareParams(text: text));
+      await _share(text);
     }
+  }
+
+  Future<void> _share(String text) async {
+    await SharePlus.instance.share(ShareParams(text: text, sharePositionOrigin: shareOrigin(context)));
   }
 
   @override
@@ -96,7 +102,7 @@ class _InviteContactsPageState extends State<InviteContactsPage> {
           IconButton(
             tooltip: tr('Share invite link'),
             icon: const Icon(Icons.share_rounded),
-            onPressed: () => SharePlus.instance.share(ShareParams(text: InviteContactsPage.inviteText())),
+            onPressed: () => _share(InviteContactsPage.inviteText()),
           ),
         ],
       ),

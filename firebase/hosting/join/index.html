@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-itunes-app" content="app-id=1668432103">
   <title>Join group on BCC Chat</title>
   <style>
     :root { --blue:#3A9AD9; --bg:#F4F8FB; --text:#2B2B2D; --muted:#5A5A5C; }
@@ -21,12 +22,19 @@
     <h1>You're invited to a group on BCC Chat</h1>
     <p>Open this link on a phone with the BCC Chat app installed to join the group.</p>
     <a class="btn" id="open" href="#">Open in BCC Chat</a>
+    <p><a href="https://apps.apple.com/app/id1668432103">Download for iPhone or iPad</a></p>
+    <p><a href="https://play.google.com/store/apps/details?id=com.bccchat.ammar">Download for Android</a></p>
   </div>
   <script>
     // Hand the same path to the app (Android intent fallback).
     var path = location.pathname.replace(/^\//, '');
-    document.getElementById('open').href =
-      'intent://bccnew-53344.web.app/' + path + '#Intent;scheme=https;package=com.bccchat.ammar;end';
+    var isAndroid = /Android/i.test(navigator.userAgent);
+    document.getElementById('open').href = isAndroid
+      ? 'intent://bccnew-53344.web.app/' + path + '#Intent;scheme=https;package=com.bccchat.ammar;end'
+      : 'https://apps.apple.com/app/id1668432103';
+    if (!isAndroid) document.getElementById('open').textContent = 'Get BCC Chat';
+    document.querySelector('meta[name="apple-itunes-app"]').content =
+      'app-id=1668432103, app-argument=' + location.origin + location.pathname;
   </script>
 </body>
 </html>

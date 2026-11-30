@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/share_origin.dart';
 import '../../../../core/widgets/app_feedback.dart';
 import '../../domain/entities/chat_entity.dart';
 import '../../domain/entities/group_invite.dart';
@@ -155,7 +156,11 @@ Future<void> showInviteLinkSheet(BuildContext context, GroupInfoCubit cubit) asy
                       title: Text(tr('Share link')),
                       onTap:
                           () => SharePlus.instance.share(
-                            ShareParams(text: tr('Join my group on BCC Chat: {0}', [link]), subject: 'Group invite'),
+                            ShareParams(
+                              text: tr('Join my group on BCC Chat: {0}', [link]),
+                              subject: 'Group invite',
+                              sharePositionOrigin: shareOrigin(ctx),
+                            ),
                           ),
                     ),
                     ListTile(

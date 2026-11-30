@@ -1,6 +1,6 @@
 // Firebase configuration for project "bccnew-53344".
 // Android values come from android/app/google-services.json.
-// To add iOS later, run `flutterfire configure --project=bccnew-53344`.
+// iOS is registered with the existing App Store bundle ID: com.ammar.chat.
 
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
@@ -11,7 +11,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError('iOS is not configured yet. Run `flutterfire configure --project=bccnew-53344`.');
+        return ios;
       default:
         throw UnsupportedError('BCC Chat targets Android and iOS.');
     }
@@ -23,5 +23,14 @@ class DefaultFirebaseOptions {
     messagingSenderId: '165152817211',
     projectId: 'bccnew-53344',
     storageBucket: 'bccnew-53344.firebasestorage.app',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyCKdbuFQpHDodlB_6WqsnNqkbbx-sV96DY',
+    appId: '1:165152817211:ios:9f08dfb27cdeac871ddc1e',
+    messagingSenderId: '165152817211',
+    projectId: 'bccnew-53344',
+    storageBucket: 'bccnew-53344.firebasestorage.app',
+    iosBundleId: 'com.ammar.chat',
   );
 }
