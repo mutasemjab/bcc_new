@@ -19,6 +19,10 @@ migration:
       create_revision: db50e20168db8fee486b9abf32fc912de3bc5b6a
       base_revision: db50e20168db8fee486b9abf32fc912de3bc5b6a
 
+    - platform: ios
+      create_revision: ab2912035e160d9cad6306df307576da6128ebdb
+      base_revision: ab2912035e160d9cad6306df307576da6128ebdb
+
   # User provided section
 
   # List of Local paths (relative to this file) that should be

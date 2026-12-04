@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'chat_notifications.dart';
@@ -64,6 +65,16 @@ class PushService {
       // While the app is open, chat notifications come from the live
       // Firestore listener (see ForegroundNotifier), not from the push.
       await _messaging.setForegroundNotificationPresentationOptions(alert: false, badge: true, sound: false);
+      // Apple registers with APNs asynchronously. FCM cannot issue a token
+      // until APNs has returned one, especially on the first permission grant.
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        var apnsToken = await _messaging.getAPNSToken();
+        for (var attempt = 0; apnsToken == null && attempt < 10; attempt++) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          apnsToken = await _messaging.getAPNSToken();
+        }
+        if (apnsToken == null) return null;
+      }
       return await _messaging.getToken();
     } catch (_) {
       // Simulators without APNs, missing Play Services, etc.

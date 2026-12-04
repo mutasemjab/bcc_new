@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "82PBNY2WBH.com.ammar.chat",
+        "paths": ["/join/*"]
+      }
+    ]
+  }
+}
