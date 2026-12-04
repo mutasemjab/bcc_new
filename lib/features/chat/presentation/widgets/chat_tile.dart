@@ -49,7 +49,7 @@ class ChatTile extends StatelessWidget {
               ])
               : tr('typing');
       subtitle = TypingLabel(text: who, color: AppColors.accent);
-    } else if (last != null && !chat.isClearedFor(myId)) {
+    } else if (last != null && !chat.isClearedFor(myId) && !chat.lastMessageExpired) {
       final mine = last.senderId == myId;
       final prefix =
           last.type == MessageType.system

@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/local_image.dart';
 
 /// What the user decided on the preview screen.
 class PhotoSendResult {
@@ -201,7 +202,7 @@ class _PhotoPreviewPageState extends State<_PhotoPreviewPage> {
                     : PageView.builder(
                       itemCount: widget.files.length,
                       onPageChanged: (i) => setState(() => _page = i),
-                      itemBuilder: (_, i) => InteractiveViewer(child: Center(child: Image.file(widget.files[i]))),
+                      itemBuilder: (_, i) => InteractiveViewer(child: Center(child: Image(image: localImageProvider(widget.files[i].path)))),
                     ),
           ),
           SafeArea(
@@ -289,7 +290,7 @@ class _PhotoPreviewPageState extends State<_PhotoPreviewPage> {
         quarterTurns: _quarterTurns % 4,
         child: Stack(
           children: [
-            Image.file(widget.files.first, fit: BoxFit.contain),
+            Image(image: localImageProvider(widget.files.first.path), fit: BoxFit.contain),
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,

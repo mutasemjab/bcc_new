@@ -19,6 +19,8 @@ import '../../../chat/presentation/starred.dart';
 import 'font_page.dart';
 import 'privacy_page.dart';
 import 'support_page.dart';
+import '../../../pro/pro_paywall_page.dart';
+import '../../../users/domain/entities/user_entity.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -184,6 +186,22 @@ class SettingsPage extends StatelessWidget {
             subtitle: tr('Saved appointments and reminders'),
             color: AppColors.online,
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AppointmentsPage())),
+          ),
+        ]),
+        _section(context, 'BCC Chat PRO', [
+          _tile(
+            context,
+            Icons.workspace_premium_rounded,
+            user.isPro ? tr('You have BCC Chat PRO') : tr('Get BCC Chat PRO'),
+            subtitle:
+                user.isPro
+                    ? tr('Unlimited groups, no member limit')
+                    : tr('{0} of {1} free groups used • Restore purchase', [
+                      user.groupsCreated.clamp(0, UserEntity.freeGroupLimit),
+                      UserEntity.freeGroupLimit,
+                    ]),
+            color: const Color(0xFFF59E0B),
+            onTap: () => showProPaywall(context),
           ),
         ]),
         _section(context, tr('Help'), [

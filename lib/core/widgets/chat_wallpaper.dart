@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app/di.dart';
 import '../services/wallpaper_store.dart';
 import '../theme/app_colors.dart';
+import './local_image.dart';
 
 /// Chat background. Uses the user's chosen wallpaper for [chatId] (or the
 /// global one); the default is a painted, theme-aware glyph pattern.
@@ -38,7 +38,7 @@ class ChatWallpaper extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            Image.file(File(w.imagePath!), fit: BoxFit.cover),
+            Image(image: localImageProvider(w.imagePath!), fit: BoxFit.cover),
             // Dim photos in dark mode so bubbles stay readable.
             if (isDark) ColoredBox(color: Colors.black.withValues(alpha: 0.35)),
             child,

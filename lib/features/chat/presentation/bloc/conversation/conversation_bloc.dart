@@ -148,7 +148,10 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     // "Clear chat": hide what was there before; anything newer (or still
     // sending) shows normally.
     final cleared = _clearedAt;
-    bool afterClear(MessageEntity m) => cleared == null || m.isPending || (m.createdAt?.isAfter(cleared) ?? true);
+    // Messages disappear 24h after sending; hide them even before the server deletes them.
+    bool afterClear(MessageEntity m) =>
+        m.isPending ||
+        (!ChatEntity.isExpired(m.createdAt) && (cleared == null || (m.createdAt?.isAfter(cleared) ?? true)));
     final isAdmin = state.chat?.isAdmin(_me) ?? false;
     // Media waiting for approval: only its sender and the admins see it.
     // Rejected media: hidden from everyone but the sender.

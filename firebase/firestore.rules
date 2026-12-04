@@ -16,6 +16,18 @@ service cloud.firestore {
           || exists(/databases/$(database)/documents/users/$(b)/blocked/$(a));
     }
 
+    // ── BCC Chat PRO ───────────────────────────────────────────────────
+    // "pro" is written only by the server after verifying the store purchase.
+    // Free accounts: 3 groups for the account's lifetime ("groupsCreated" only
+    // ever goes up, so deleting a group doesn't give one back), 5 people per group.
+    function userDoc(u) { return /databases/$(database)/documents/users/$(u); }
+    function isPro(u) { return get(userDoc(u)).data.get('pro', false) == true; }
+    function freeGroupLimit() { return 3; }
+    function freeGroupMembers() { return 5; }
+    function groupSize(d) {
+      return d.participants.size() + d.get('invited', []).size() + d.get('invitedEmails', []).size();
+    }
+
     // ── Users ──────────────────────────────────────────────────────────
     match /users/{userId} {
       allow read: if signedIn();
@@ -25,7 +37,12 @@ service cloud.firestore {
         // (so nobody can claim someone else's number).
         && (request.resource.data.get('phone', null) == null
             || request.resource.data.phone == request.auth.token.get('phone_number', '')
-            || (resource != null && request.resource.data.phone == resource.data.get('phone', null)));
+            || (resource != null && request.resource.data.phone == resource.data.get('phone', null)))
+        // PRO is server-only; the group counter can only go up by one.
+        && request.resource.data.get('pro', false) == (resource == null ? false : resource.data.get('pro', false))
+        && request.resource.data.get('proSince', null) == (resource == null ? null : resource.data.get('proSince', null))
+        && (request.resource.data.get('groupsCreated', 0) == (resource == null ? 0 : resource.data.get('groupsCreated', 0))
+            || request.resource.data.get('groupsCreated', 0) == (resource == null ? 0 : resource.data.get('groupsCreated', 0)) + 1);
       allow delete: if false;
 
       // Messages scheduled for later — private to their author.
@@ -75,7 +92,22 @@ service cloud.firestore {
           && d.createdBy == uid()
           && d.admins == [uid()]
           && d.name is string && d.name.size() > 0 && d.name.size() <= 60
-          && d.participants.size() <= 256;
+          && d.participants.size() <= 256
+          && (isPro(uid()) || (
+            // Counts toward the 3 free groups (same batch bumps users/{me}.groupsCreated).
+            getAfter(userDoc(uid())).data.get('groupsCreated', 0) == get(userDoc(uid())).data.get('groupsCreated', 0) + 1
+            && getAfter(userDoc(uid())).data.get('groupsCreated', 0) <= freeGroupLimit()
+            && groupSize(d) <= freeGroupMembers()));
+      }
+
+      // Free groups hold at most 5 people (members + pending invitations);
+      // groups whose owner has PRO have no fixed limit.
+      function withinMemberLimit() {
+        let d = request.resource.data;
+        return d.get('isGroup', false) != true
+          || groupSize(d) <= freeGroupMembers()
+          || groupSize(d) <= groupSize(resource.data)
+          || isPro(resource.data.get('createdBy', ''));
       }
 
       // Sending messages, typing, read receipts, pin, mute.
@@ -223,7 +255,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && uid() in request.resource.data.participants
         && (validDirectCreate() || validGroupCreate());
-      allow update: if signedIn() && (
+      allow update: if signedIn() && withinMemberLimit() && (
         (isMember() && (memberActivity() || adminEdit() || leaving() || changingIdentity()
                         || endingGroup() || memberSharesLink()))
         || acceptingInvite() || decliningInvite() || joiningWithLink() || rejoining() || formerMemberCleanup()

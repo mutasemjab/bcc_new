@@ -52,16 +52,26 @@ class EmailInviteClaimer extends ChangeNotifier with WidgetsBindingObserver {
       _setNeeds(false);
       return false;
     }
+    // The cached user (and token) can keep saying "not verified" after the link
+    // was tapped: refresh the token from the server first, then reload, and
+    // trust either source. The rules read "email_verified" from the token.
+    var verified = false;
+    try {
+      final token = await user.getIdTokenResult(true);
+      verified = token.claims?['email_verified'] == true;
+    } catch (_) {}
     try {
       await user.reload();
     } catch (_) {}
     final fresh = _auth.currentUser;
-    if (fresh == null || !fresh.emailVerified) {
+    if (fresh == null) return false;
+    verified = verified || fresh.emailVerified;
+    if (!verified) {
       _setNeeds(true);
       return false;
     }
     _setNeeds(false);
-    await fresh.getIdToken(true); // the rules read "email_verified" from the token
+    await fresh.getIdToken(true);
     await _membership.claimEmailInvites(fresh.uid, email.toLowerCase());
     return true;
   }

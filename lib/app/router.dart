@@ -95,7 +95,8 @@ GoRouter buildRouter(SessionBloc session) {
               s,
               s.extra is File
                   ? ImageStatusEditorPage(image: s.extra! as File)
-                  : const Scaffold(backgroundColor: Colors.black),
+                  // Rebuilt without its call (e.g. app restored) → don't trap the user on a black screen.
+                  : Scaffold(appBar: AppBar(), body: const SizedBox.shrink()),
             ),
       ),
       GoRoute(

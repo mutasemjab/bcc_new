@@ -212,6 +212,49 @@ exports.cleanupStatuses = onSchedule("every 60 minutes", async () => {
   logger.info(`Deleted ${expired.size} expired stories`);
 });
 
+// ─────────────────────── Disappearing messages (24h) ───────────────────────
+
+/** Storage path from a Firebase download URL ("…/o/<encoded path>?…"). */
+function storagePathOf(url) {
+  try {
+    return decodeURIComponent(new URL(url).pathname.split("/o/")[1] || "");
+  } catch (_) {
+    return "";
+  }
+}
+
+/**
+ * Every message (private and group) is deleted 24 hours after it was sent,
+ * together with its photo / video / voice / file, and starred copies of it.
+ */
+exports.expireMessages = onSchedule({ schedule: "every 15 minutes", timeoutSeconds: 540 }, async () => {
+  const cutoff = Timestamp.fromMillis(Date.now() - 24 * 60 * 60 * 1000);
+  const bucket = getStorage().bucket();
+  const started = Date.now();
+  let deleted = 0;
+
+  for (const group of ["messages", "starred"]) {
+    const field = group === "messages" ? "createdAt" : "starredAt";
+    // Loop in pages; stop well before the function timeout (next run continues).
+    while (Date.now() - started < 480 * 1000) {
+      const page = await db.collectionGroup(group).where(field, "<", cutoff).limit(400).get();
+      if (page.empty) break;
+      const batch = db.batch();
+      for (const doc of page.docs) {
+        const url = doc.get("mediaUrl");
+        if (group === "messages" && typeof url === "string" && url.includes("/o/")) {
+          const path = storagePathOf(url);
+          if (path) bucket.file(path).delete({ ignoreNotFound: true }).catch(() => {});
+        }
+        batch.delete(doc.ref);
+      }
+      await batch.commit();
+      deleted += page.size;
+    }
+  }
+  if (deleted) logger.info(`Expired ${deleted} messages`);
+});
+
 // ───────────────────────── Scheduled messages ─────────────────────────
 
 /** Mirrors the app's preview text for the chat list. */
@@ -359,4 +402,85 @@ exports.onGroupInvite = onDocumentWritten("chats/{chatId}", async (event) => {
       apns: { payload: { aps: { alert: { title, body }, sound: "default" } } },
     }));
   }
+});
+
+// ───────────────────────────── BCC Chat PRO ─────────────────────────────
+
+const { GoogleAuth } = require("google-auth-library");
+const crypto = require("crypto");
+
+const PRO_PRODUCT_ID = "bccchat_pro";
+const ANDROID_PACKAGE = process.env.ANDROID_PACKAGE || "com.bccchat.ammar";
+
+/** Google Play: is this purchase token a completed purchase of PRO? */
+async function verifyPlayPurchase(token) {
+  const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/androidpublisher"] });
+  const client = await auth.getClient();
+  const url =
+    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${ANDROID_PACKAGE}` +
+    `/purchases/products/${PRO_PRODUCT_ID}/tokens/${encodeURIComponent(token)}`;
+  const res = await client.request({ url });
+  const p = res.data || {};
+  if (p.purchaseState !== 0) return null; // 0 = purchased (1 cancelled, 2 pending)
+  // Acknowledge on the server too, so Google never auto-refunds it.
+  if (p.acknowledgementState === 0) {
+    await client
+      .request({ url: `${url}:acknowledge`, method: "POST", data: {} })
+      .catch((e) => logger.warn("Acknowledge failed", { error: String(e) }));
+  }
+  return { key: p.orderId || token, raw: { orderId: p.orderId || null, purchaseTimeMillis: p.purchaseTimeMillis || null } };
+}
+
+/** App Store: checks the receipt (set APPLE_SHARED_SECRET in functions/.env). */
+async function verifyAppleReceipt(receipt) {
+  const secret = process.env.APPLE_SHARED_SECRET;
+  if (!secret) throw new HttpsError("failed-precondition", "iPhone purchases are not configured yet.");
+  const body = JSON.stringify({ "receipt-data": receipt, password: secret, "exclude-old-transactions": true });
+  const call = (host) => fetch(`https://${host}/verifyReceipt`, { method: "POST", body }).then((r) => r.json());
+  let r = await call("buy.itunes.apple.com");
+  if (r.status === 21007) r = await call("sandbox.itunes.apple.com"); // TestFlight / sandbox receipt
+  if (r.status !== 0) return null;
+  const items = [...(r.receipt?.in_app || []), ...(r.latest_receipt_info || [])];
+  const item = items.find((i) => i.product_id === PRO_PRODUCT_ID && !i.cancellation_date);
+  if (!item) return null;
+  return { key: item.original_transaction_id, raw: { transactionId: item.original_transaction_id } };
+}
+
+/**
+ * The app sends the store purchase here; if the store confirms it, the
+ * account becomes PRO for good. One purchase = one BCC Chat account: the same
+ * purchase can be restored on new phones of that account, but not used to
+ * unlock a different account.
+ */
+exports.verifyPurchase = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in first.");
+  const { platform, productId, token } = request.data || {};
+  if (productId !== PRO_PRODUCT_ID || typeof token !== "string" || !token || token.length > 20000) {
+    throw new HttpsError("invalid-argument", "Invalid purchase.");
+  }
+
+  let result;
+  try {
+    result = platform === "ios" ? await verifyAppleReceipt(token) : await verifyPlayPurchase(token);
+  } catch (e) {
+    if (e instanceof HttpsError) throw e;
+    logger.error("Store verification failed", { uid, platform, error: String(e) });
+    throw new HttpsError("unavailable", "Could not reach the store to confirm the purchase. Try again later.");
+  }
+  if (!result) throw new HttpsError("failed-precondition", "The store did not confirm this purchase.");
+
+  const purchaseRef = db.collection("purchases").doc(crypto.createHash("sha256").update(`${platform}:${result.key}`).digest("hex"));
+  await db.runTransaction(async (tx) => {
+    const existing = await tx.get(purchaseRef);
+    if (existing.exists && existing.get("uid") !== uid) {
+      throw new HttpsError("already-exists", "This purchase already unlocked PRO on another BCC Chat account.");
+    }
+    if (!existing.exists) {
+      tx.set(purchaseRef, { uid, platform, productId, ...result.raw, createdAt: FieldValue.serverTimestamp() });
+    }
+    tx.set(db.collection("users").doc(uid), { pro: true, proSince: FieldValue.serverTimestamp() }, { merge: true });
+  });
+  logger.info("PRO activated", { uid, platform });
+  return { pro: true };
 });

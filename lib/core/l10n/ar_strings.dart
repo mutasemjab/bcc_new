@@ -637,4 +637,33 @@ const arStrings = <String, String>{
   '📍 Location': '📍 الموقع',
   '📷 Photo': '📷 صورة',
   '🚫 Not approved by an admin — only you can see this': '🚫 لم يوافق عليها المشرف — أنت فقط تراها',
+  'Welcome to BCC Chat PRO!': 'أهلاً بك في BCC Chat PRO!',
+  'Create unlimited groups': 'أنشئ مجموعات بلا حدود',
+  'No member limit in your groups': 'بدون حد لعدد الأعضاء في مجموعاتك',
+  'Pay once — no monthly or yearly subscription': 'ادفع مرة واحدة — بدون اشتراك شهري أو سنوي',
+  'Linked to your account — restore it on any new phone': 'مرتبط بحسابك — استرجعه على أي هاتف جديد',
+  'Free accounts: 3 groups for the life of the account (deleting a group doesn\'t give one back), up to 5 people per group including you. Chats, calls and everything else stay free.':
+      'الحساب المجاني: 3 مجموعات طوال عمر الحساب (حذف مجموعة لا يعيدها لك)، وحتى 5 أشخاص في كل مجموعة بمن فيهم أنت. المحادثات والمكالمات وكل شيء آخر يبقى مجانياً.',
+  'You have BCC Chat PRO': 'لديك BCC Chat PRO',
+  'Buy PRO from the BCC Chat app on your phone — it then works here too.':
+      'اشترِ PRO من تطبيق BCC Chat على هاتفك — وسيعمل هنا أيضاً.',
+  'Get PRO — {0} once': 'احصل على PRO — {0} مرة واحدة',
+  'Restore purchase': 'استرجاع الشراء',
+  'You\'ve used your {0} free groups. Get PRO to create unlimited groups.':
+      'استخدمت مجموعاتك المجانية الـ {0}. احصل على PRO لإنشاء مجموعات بلا حدود.',
+  'Free groups can have up to {0} people. The group owner needs PRO to add more.':
+      'المجموعة المجانية تتسع حتى {0} أشخاص. يحتاج مالك المجموعة إلى PRO لإضافة المزيد.',
+  'Free groups can have up to {0} people including you. Get PRO for groups with no member limit.':
+      'المجموعة المجانية تتسع حتى {0} أشخاص بمن فيهم أنت. احصل على PRO لمجموعات بدون حد للأعضاء.',
+  'The store is not available right now. Try again later.': 'المتجر غير متاح الآن. حاول لاحقاً.',
+  'Could not start the purchase. Try again.': 'تعذر بدء عملية الشراء. حاول مرة أخرى.',
+  'Could not restore purchases. Try again.': 'تعذر استرجاع المشتريات. حاول مرة أخرى.',
+  'No previous purchase was found for this store account.': 'لم يتم العثور على شراء سابق لحساب المتجر هذا.',
+  'The purchase failed.': 'فشلت عملية الشراء.',
+  'Could not confirm the purchase. Try "Restore purchase" later.':
+      'تعذر تأكيد الشراء. جرّب "استرجاع الشراء" لاحقاً.',
+  'Get BCC Chat PRO': 'احصل على BCC Chat PRO',
+  'Unlimited groups, no member limit': 'مجموعات بلا حدود، بدون حد للأعضاء',
+  '{0} of {1} free groups used • Restore purchase': 'استخدمت {0} من {1} مجموعات مجانية • استرجاع الشراء',
+  'Calls are available in the BCC Chat phone app.': 'المكالمات متاحة في تطبيق BCC Chat على الهاتف.',
 };

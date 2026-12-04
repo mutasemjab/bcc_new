@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:cross_file/cross_file.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:firebase_storage/firebase_storage.dart';
 
 /// Thin wrapper over Firebase Storage shared by every feature.
@@ -26,7 +29,9 @@ class FirebaseStorageDataSource implements StorageDataSource {
     void Function(double progress)? onProgress,
   }) async {
     final ref = _storage.ref(path);
-    final task = ref.putFile(file, SettableMetadata(contentType: contentType));
+    final meta = SettableMetadata(contentType: contentType);
+    // Web: picked files are browser blobs (no file system) → upload the bytes.
+    final task = kIsWeb ? ref.putData(await XFile(file.path).readAsBytes(), meta) : ref.putFile(file, meta);
     final sub = task.snapshotEvents.listen((s) {
       if (s.totalBytes > 0) onProgress?.call(s.bytesTransferred / s.totalBytes);
     });

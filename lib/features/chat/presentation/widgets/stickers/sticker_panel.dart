@@ -10,6 +10,7 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/pressable.dart';
 import 'my_stickers_store.dart';
 import 'sticker_catalog.dart';
+import '../../../../../core/widgets/local_image.dart';
 
 /// Sticker keyboard: "My stickers" (own images) + the built-in packs.
 class StickerPanel extends StatefulWidget {
@@ -140,7 +141,7 @@ class _StickerPanelState extends State<StickerPanel> {
           );
           if (remove == true) await _removeSticker(f);
         },
-        child: Image.file(f, fit: BoxFit.contain),
+        child: Image(image: localImageProvider(f.path), fit: BoxFit.contain),
       );
     },
   );

@@ -27,6 +27,7 @@ import 'media_viewer_page.dart';
 import '../email_invites.dart';
 import '../widgets/group_identity_widgets.dart';
 import 'create_group_page.dart';
+import '../../../pro/pro_paywall_page.dart';
 
 class GroupInfoPage extends StatelessWidget {
   const GroupInfoPage({super.key, required this.chatId});
@@ -81,6 +82,15 @@ class _GroupInfoView extends StatelessWidget {
     if (result != null) onSave(result);
   }
 
+  /// Free groups: 5 people max (members + pending invitations), unless the owner has PRO.
+  Future<bool> _hasRoom(BuildContext context, GroupInfoCubit cubit, int adding) {
+    final chat = cubit.state.chat!;
+    final total = chat.participants.length + chat.pendingInviteCount + adding;
+    final owner = chat.createdBy;
+    final ownerIsPro = owner == null || owner == cubit.me.id ? null : (cubit.state.members[owner]?.isPro ?? false);
+    return ensureGroupRoom(context, total: total, ownerIsPro: ownerIsPro);
+  }
+
   Future<void> _addMembers(BuildContext context, GroupInfoCubit cubit) async {
     final selected = <UserEntity>[];
     final chosen = await Navigator.of(context).push<List<UserEntity>>(
@@ -115,12 +125,15 @@ class _GroupInfoView extends StatelessWidget {
             ),
       ),
     );
-    if (chosen != null && chosen.isNotEmpty) await cubit.addMembers(chosen);
+    if (chosen == null || chosen.isEmpty || !context.mounted) return;
+    if (!await _hasRoom(context, cubit, chosen.length)) return;
+    await cubit.addMembers(chosen);
   }
 
   Future<void> _inviteByEmail(BuildContext context, GroupInfoCubit cubit) async {
     final emails = await showEmailInviteSheet(context);
     if (emails == null || emails.isEmpty || !context.mounted) return;
+    if (!await _hasRoom(context, cubit, emails.length) || !context.mounted) return;
     final res = await cubit.inviteByEmail(emails);
     if (res == null || !context.mounted) return;
     final chat = cubit.state.chat!;

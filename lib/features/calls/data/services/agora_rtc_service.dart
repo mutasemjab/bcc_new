@@ -12,6 +12,11 @@ class AgoraRtcService implements RtcService {
   String? _channel;
   final _events = StreamController<RtcEvent>.broadcast();
 
+  /// The native engine is a process-wide singleton: a new call must wait until
+  /// the previous call's release() has finished, or that release kills the new
+  /// call's engine (black screen, frozen call).
+  static Future<void> _lastRelease = Future<void>.value();
+
   /// Exposed for the video view widgets (rendering is SDK-specific).
   RtcEngine? get engine => _engine;
   String? get channel => _channel;
@@ -24,6 +29,7 @@ class AgoraRtcService implements RtcService {
     if (Env.agoraAppId.isEmpty) {
       throw StateError(tr('AGORA_APP_ID is missing. Run with --dart-define=AGORA_APP_ID=<your id>.'));
     }
+    await _lastRelease.catchError((_) {});
     final engine = createAgoraRtcEngine();
     await engine.initialize(
       RtcEngineContext(appId: Env.agoraAppId, channelProfile: ChannelProfileType.channelProfileCommunication),
@@ -105,10 +111,13 @@ class AgoraRtcService implements RtcService {
     final engine = _engine;
     _engine = null;
     if (engine != null) {
-      try {
-        await engine.leaveChannel();
-      } catch (_) {}
-      await engine.release();
+      _lastRelease = () async {
+        try {
+          await engine.leaveChannel();
+        } catch (_) {}
+        await engine.release();
+      }();
+      await _lastRelease.catchError((_) {});
     }
     await _events.close();
   }

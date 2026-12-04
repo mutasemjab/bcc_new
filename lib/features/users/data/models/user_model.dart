@@ -16,6 +16,8 @@ class UserModel extends UserEntity {
     super.hideLastSeen,
     super.hideOnline,
     super.readReceipts,
+    super.isPro,
+    super.groupsCreated,
   });
 
   factory UserModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -33,6 +35,8 @@ class UserModel extends UserEntity {
       hideLastSeen: (d['privacy'] as Map<String, dynamic>?)?['lastSeen'] == 'nobody',
       hideOnline: (d['privacy'] as Map<String, dynamic>?)?['online'] == 'nobody',
       readReceipts: (d['privacy'] as Map<String, dynamic>?)?['readReceipts'] != false,
+      isPro: d['pro'] == true,
+      groupsCreated: (d['groupsCreated'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -49,6 +53,8 @@ class UserModel extends UserEntity {
     hideLastSeen: hideLastSeen,
     hideOnline: hideOnline,
     readReceipts: readReceipts,
+    isPro: isPro,
+    groupsCreated: groupsCreated,
   );
 
   /// Fields written when a profile is created/updated.

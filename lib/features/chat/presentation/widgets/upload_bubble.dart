@@ -1,11 +1,11 @@
 import 'package:bcc_chat/core/l10n/l10n.dart';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/message_entity.dart';
 import '../bloc/conversation/conversation_bloc.dart';
+import '../../../../core/widgets/local_image.dart';
 
 /// Outgoing placeholder shown while a media file uploads.
 class UploadBubble extends StatelessWidget {
@@ -30,7 +30,7 @@ class UploadBubble extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 if (isImage)
-                  Image.file(File(upload.localPath), fit: BoxFit.cover)
+                  Image(image: localImageProvider(upload.localPath), fit: BoxFit.cover)
                 else
                   Container(
                     color: Colors.white.withValues(alpha: 0.12),

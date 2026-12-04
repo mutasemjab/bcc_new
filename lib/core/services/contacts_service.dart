@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_contacts/flutter_contacts.dart' as fc;
 import 'package:permission_handler/permission_handler.dart' as ph;
 
@@ -17,6 +18,7 @@ enum ContactsAccess { granted, denied }
 class ContactsService {
   /// Current permission without showing any dialog (for background sync).
   Future<ContactsAccess> checkAccess() async {
+    if (kIsWeb) return ContactsAccess.denied;
     try {
       final status = await ph.Permission.contacts.status;
       return status.isGranted || status.isLimited ? ContactsAccess.granted : ContactsAccess.denied;
@@ -26,11 +28,12 @@ class ContactsService {
   }
 
   /// Fires when the phone book changes (contact added, edited, removed).
-  Stream<void> get onChanged => fc.FlutterContacts.onDatabaseChange;
+  Stream<void> get onChanged => kIsWeb ? const Stream.empty() : fc.FlutterContacts.onDatabaseChange;
 
   /// Shows the system permission dialog. If Android blocked it permanently
   /// ("Don't ask again"), opens the app's settings page instead.
   Future<ContactsAccess> requestAccess() async {
+    if (kIsWeb) return ContactsAccess.denied; // no phone book in a browser
     var status = await ph.Permission.contacts.status;
     if (status.isGranted || status.isLimited) return ContactsAccess.granted;
     status = await ph.Permission.contacts.request();

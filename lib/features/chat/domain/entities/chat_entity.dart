@@ -137,6 +137,13 @@ class ChatEntity extends Equatable {
     return last == null || !last.isAfter(at);
   }
 
+  /// Every message disappears 24 hours after it was sent (the server deletes it).
+  static const messageLifetime = Duration(hours: 24);
+  static bool isExpired(DateTime? sentAt) =>
+      sentAt != null && DateTime.now().difference(sentAt) >= messageLifetime;
+
+  bool get lastMessageExpired => isExpired(lastMessage?.createdAt);
+
   /// Whether the last message predates [uid]'s "clear chat".
   bool isClearedFor(String uid) {
     final at = clearedAt[uid];

@@ -17,6 +17,7 @@ import '../features/auth/presentation/bloc/session/session_bloc.dart';
 import '../features/calls/domain/entities/call_entity.dart';
 import '../features/calls/presentation/bloc/call_log/call_log_cubit.dart';
 import '../features/calls/presentation/bloc/incoming_call/incoming_call_cubit.dart';
+import '../features/pro/pro_store.dart';
 import '../features/chat/presentation/bloc/chat_list/chat_list_bloc.dart';
 import '../features/chat/presentation/foreground_notifier.dart';
 import '../features/appointments/appointments.dart';
@@ -204,6 +205,8 @@ class _SessionCoordinator extends StatelessWidget {
               // Group invitations sent to my email before I had an account.
               sl<EmailInviteClaimer>().start();
               sl<AppointmentsStore>().start(uid);
+              // Finish PRO purchases that were interrupted (paid, app closed).
+              sl<ProStore>().init();
               // Background contact discovery (cached on the device).
               sl<ContactSync>().start(uid, myPhone: state.user.phone);
               context.read<StatusBloc>().add(StatusFeedStarted(me: uid, contacts: const {}));

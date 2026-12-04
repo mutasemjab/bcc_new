@@ -42,6 +42,7 @@ import '../features/chat/presentation/bloc/chat_list/chat_list_bloc.dart';
 import '../features/chat/presentation/bloc/conversation/conversation_bloc.dart';
 import '../features/chat/presentation/foreground_notifier.dart';
 import '../features/appointments/appointments.dart';
+import '../features/pro/pro_store.dart';
 import '../features/chat/presentation/scheduled_dispatcher.dart';
 import '../features/chat/presentation/auto_clear.dart';
 import '../features/chat/presentation/email_invites.dart';
@@ -90,6 +91,7 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton(() => EmailInviteClaimer(sl(), sl()))
     ..registerLazySingleton(() => AutoClearService(sl()))
     ..registerLazySingleton(() => AppointmentsStore(sl()))
+    ..registerLazySingleton(() => ProStore(sl()))
     ..registerLazySingleton(() => PushService(sl()))
     ..registerLazySingleton(() => ThemeCubit(sl()));
 

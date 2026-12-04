@@ -24,6 +24,8 @@ import '../../domain/usecases/group_usecases.dart';
 import '../email_invites.dart';
 import '../bloc/chat_list/chat_list_bloc.dart';
 import '../bloc/group/create_group_cubit.dart';
+import '../../../pro/pro_paywall_page.dart';
+import '../../../../core/widgets/local_image.dart';
 
 class CreateGroupPage extends StatelessWidget {
   const CreateGroupPage({super.key});
@@ -248,7 +250,11 @@ class _MembersStep extends StatelessWidget {
         child: FloatingActionButton(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          onPressed: cubit.next,
+          onPressed: () async {
+            // +1 = me (the founder).
+            final total = state.selected.length + state.emails.length + 1;
+            if (await ensureGroupRoom(context, total: total)) cubit.next();
+          },
           child: const Icon(Icons.arrow_forward_rounded),
         ),
       ),
@@ -382,7 +388,7 @@ class _DetailsStepState extends State<_DetailsStep> {
                   shape: BoxShape.circle,
                   gradient: state.photo == null ? AppColors.brandGradient : null,
                   image:
-                      state.photo == null ? null : DecorationImage(image: FileImage(state.photo!), fit: BoxFit.cover),
+                      state.photo == null ? null : DecorationImage(image: localImageProvider(state.photo!.path), fit: BoxFit.cover),
                 ),
                 child:
                     state.photo == null ? const Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 36) : null,

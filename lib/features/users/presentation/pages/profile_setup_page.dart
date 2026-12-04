@@ -14,6 +14,7 @@ import '../../../../core/widgets/gradient_button.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../auth/presentation/bloc/session/session_bloc.dart';
 import '../bloc/profile/profile_bloc.dart';
+import '../../../../core/widgets/local_image.dart';
 
 /// First-run profile setup, also reused for "Edit profile".
 class ProfileSetupPage extends StatelessWidget {
@@ -169,7 +170,7 @@ class _AvatarPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     ImageProvider? image;
     if (file != null) {
-      image = FileImage(file!);
+      image = localImageProvider(file!.path);
     } else if (url != null && url!.isNotEmpty) {
       image = CachedNetworkImageProvider(url!);
     }

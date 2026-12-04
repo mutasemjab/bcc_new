@@ -21,6 +21,7 @@ import '../../../users/presentation/bloc/user_search/user_search_cubit.dart';
 import '../../../users/presentation/widgets/user_tile.dart';
 import '../../domain/entities/group_invite.dart';
 import '../bloc/chat_list/chat_list_bloc.dart';
+import '../../../pro/pro_paywall_page.dart';
 
 /// Pick someone to chat with: phone contacts on the app, recent people,
 /// and global search.
@@ -146,7 +147,11 @@ class _NewChatView extends StatelessWidget {
                       child: const Icon(Icons.group_add_rounded, color: Colors.white),
                     ),
                     title: Text(tr('New group'), style: context.text.titleMedium),
-                    onTap: () => context.pushReplacement(AppRoutes.newGroup),
+                    onTap: () async {
+                      if (await ensureCanCreateGroup(context) && context.mounted) {
+                        context.pushReplacement(AppRoutes.newGroup);
+                      }
+                    },
                   ),
                 ),
                 SliverToBoxAdapter(

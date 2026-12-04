@@ -14,6 +14,7 @@ import '../chat_actions.dart';
 import '../email_invites.dart';
 import '../widgets/chat_tile.dart';
 import '../widgets/group_invitations.dart';
+import '../../../pro/pro_paywall_page.dart';
 
 class ChatsPage extends StatelessWidget {
   const ChatsPage({super.key});
@@ -43,7 +44,9 @@ class ChatsPage extends StatelessWidget {
               actions: [
                 IconButton(
                   tooltip: tr('New group'),
-                  onPressed: () => context.push(AppRoutes.newGroup),
+                  onPressed: () async {
+                    if (await ensureCanCreateGroup(context) && context.mounted) context.push(AppRoutes.newGroup);
+                  },
                   icon: const Icon(Icons.group_add_rounded),
                 ),
                 const SizedBox(width: 6),

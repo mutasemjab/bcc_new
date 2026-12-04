@@ -1,4 +1,5 @@
 import 'package:bcc_chat/core/l10n/l10n.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,11 @@ import '../domain/usecases/call_usecases.dart';
 /// Entry point for placing a call from any screen.
 abstract final class CallLauncher {
   static Future<bool> ensurePermissions(BuildContext context, {required bool video}) async {
+    if (kIsWeb) {
+      // shortcut: calls run in the phone app only; add Agora's web SDK script to web/index.html to enable them here.
+      AppFeedback.info(context, tr('Calls are available in the BCC Chat phone app.'));
+      return false;
+    }
     final statuses = await [Permission.microphone, if (video) Permission.camera].request();
     final granted = statuses.values.every((s) => s.isGranted);
     if (!granted && context.mounted) {

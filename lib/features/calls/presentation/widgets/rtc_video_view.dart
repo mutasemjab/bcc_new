@@ -1,4 +1,5 @@
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/services/agora_rtc_service.dart';
@@ -23,6 +24,10 @@ class RtcVideoView extends StatefulWidget {
 class _RtcVideoViewState extends State<RtcVideoView> {
   VideoViewController? _controller;
 
+  // Android: render into a Flutter texture instead of a native platform view.
+  // Platform views under the Impeller renderer show black and can freeze the UI.
+  static final _texture = defaultTargetPlatform == TargetPlatform.android;
+
   VideoViewController? _build() {
     final rtc = widget.rtc;
     if (rtc is! AgoraRtcService) return null;
@@ -33,12 +38,13 @@ class _RtcVideoViewState extends State<RtcVideoView> {
     // view is rebuilt once the channel is known).
     if (uid != null && rtc.channel == null) return null;
     if (uid == null) {
-      return VideoViewController(rtcEngine: engine, canvas: const VideoCanvas(uid: 0));
+      return VideoViewController(rtcEngine: engine, canvas: const VideoCanvas(uid: 0), useFlutterTexture: _texture);
     }
     return VideoViewController.remote(
       rtcEngine: engine,
       canvas: VideoCanvas(uid: uid),
       connection: RtcConnection(channelId: rtc.channel!),
+      useFlutterTexture: _texture,
     );
   }
 

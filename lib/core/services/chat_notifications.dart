@@ -42,6 +42,7 @@ abstract final class ChatNotifications {
 
   /// Call once per isolate. [onTap] receives the notification payload.
   static Future<void> init({void Function(String? payload)? onTap}) async {
+    if (kIsWeb) return; // no system notifications on the web app
     if (_initialized) return;
     await _plugin.initialize(
       settings: const InitializationSettings(
@@ -62,6 +63,7 @@ abstract final class ChatNotifications {
 
   /// Payload of the notification that launched the app from "closed".
   static Future<String?> launchPayload() async {
+    if (kIsWeb) return null; // no system notifications on the web app
     final details = await _plugin.getNotificationAppLaunchDetails();
     if (details?.didNotificationLaunchApp != true) return null;
     return details!.notificationResponse?.payload;
@@ -78,6 +80,7 @@ abstract final class ChatNotifications {
     required bool isGroup,
     DateTime? time,
   }) async {
+    if (kIsWeb) return; // no system notifications on the web app
     if (chatId == openChatId) return;
     await init();
     final prefs = await SharedPreferences.getInstance();
@@ -172,6 +175,7 @@ abstract final class ChatNotifications {
 
   /// Removes a chat's notification (called when the chat is opened).
   static Future<void> clearChat(String chatId) async {
+    if (kIsWeb) return; // no system notifications on the web app
     await init();
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
@@ -190,6 +194,7 @@ abstract final class ChatNotifications {
     required String payload,
     bool isCall = false,
   }) async {
+    if (kIsWeb) return; // no system notifications on the web app
     await init();
     final channel = isCall ? _callsChannel : _messagesChannel;
     await _plugin.show(
@@ -236,6 +241,7 @@ abstract final class ChatNotifications {
     required String body,
     required DateTime at,
   }) async {
+    if (kIsWeb) return; // no system notifications on the web app
     if (!at.isAfter(DateTime.now())) return;
     await init();
     await _initTimeZone();
@@ -262,6 +268,7 @@ abstract final class ChatNotifications {
   }
 
   static Future<void> cancel(int id) async {
+    if (kIsWeb) return; // no system notifications on the web app
     await init();
     await _plugin.cancel(id: id);
   }

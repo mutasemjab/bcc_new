@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../bloc/status_bloc.dart';
+import '../../../../core/widgets/local_image.dart';
 
 /// Full-screen text story composer with colour + font cycling.
 class TextStatusEditorPage extends StatefulWidget {
@@ -115,7 +116,7 @@ class _ImageStatusEditorPageState extends State<ImageStatusEditorPage> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            InteractiveViewer(child: Image.file(widget.image, fit: BoxFit.contain)),
+            InteractiveViewer(child: Image(image: localImageProvider(widget.image.path), fit: BoxFit.contain)),
             Positioned(
               left: 12,
               right: 12,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:firebase_auth/firebase_auth.dart' hide PhoneCodeSent;
 
@@ -36,9 +37,16 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
   @override
   Future<void> sendPasswordReset(String email) => _auth.sendPasswordResetEmail(email: email);
 
+  ConfirmationResult? _webConfirmation;
+
   /// Bridges Firebase's callback-based API into a single Future.
   @override
-  Future<PhoneCodeResult> sendPhoneCode(String phone, {int? resendToken}) {
+  Future<PhoneCodeResult> sendPhoneCode(String phone, {int? resendToken}) async {
+    if (kIsWeb) {
+      // Browsers use Firebase's invisible reCAPTCHA flow instead of verifyPhoneNumber.
+      _webConfirmation = await _auth.signInWithPhoneNumber(phone);
+      return PhoneCodeSent(_webConfirmation!.verificationId, null);
+    }
     final completer = Completer<PhoneCodeResult>();
     _auth.verifyPhoneNumber(
       phoneNumber: phone,
@@ -66,6 +74,11 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
 
   @override
   Future<void> verifyPhoneCode(String verificationId, String smsCode) async {
+    final web = _webConfirmation;
+    if (kIsWeb && web != null) {
+      await web.confirm(smsCode);
+      return;
+    }
     final credential = PhoneAuthProvider.credential(verificationId: verificationId, smsCode: smsCode);
     await _auth.signInWithCredential(credential);
   }

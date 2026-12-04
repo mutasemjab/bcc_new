@@ -316,7 +316,11 @@ class ChatRemoteDataSource {
             'unread': {for (final p in participants) p: 0},
             'lastMessage': _lastMessage(msgRef.id, creatorId, MessageType.system, notice),
           })
-          ..set(msgRef, _systemData(creatorId, notice));
+          ..set(msgRef, _systemData(creatorId, notice))
+          // Lifetime group counter (3 free groups; deleting one doesn't give it back).
+          ..set(_db.collection('users').doc(creatorId), {
+            'groupsCreated': FieldValue.increment(1),
+          }, SetOptions(merge: true));
     await batch.commit();
     return ref.id;
   }

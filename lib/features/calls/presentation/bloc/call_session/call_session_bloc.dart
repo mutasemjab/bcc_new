@@ -81,8 +81,11 @@ class CallSessionBloc extends Bloc<CallSessionEvent, CallSessionState> {
     final tokenResult = await _fetchToken((e.callId, myRtcUid));
     final token = tokenResult.fold<String>((_) => '', (t) => t);
     try {
-      await _rtc.initialize(video: e.isVideo);
-      await _rtc.join(channel: e.callId, token: token, uid: myRtcUid, video: e.isVideo);
+      // Never hang on "Connecting…" forever if the media engine gets stuck.
+      await _rtc.initialize(video: e.isVideo).timeout(const Duration(seconds: 20));
+      await _rtc
+          .join(channel: e.callId, token: token, uid: myRtcUid, video: e.isVideo)
+          .timeout(const Duration(seconds: 20));
       emit(state.copyWith(isVideo: e.isVideo, cameraOn: e.isVideo, speakerOn: e.isVideo));
       // Make sure my own camera preview is running for video calls.
       if (e.isVideo) await _rtc.setCameraEnabled(true);

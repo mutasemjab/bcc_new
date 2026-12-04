@@ -1,5 +1,4 @@
 import 'package:bcc_chat/core/l10n/l10n.dart';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -11,6 +10,7 @@ import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/chat_wallpaper.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/local_image.dart';
 
 /// Pick a chat wallpaper with a live preview. With [chatId] the user can
 /// apply it to that chat only or to all chats.
@@ -149,7 +149,7 @@ class _WallpaperPageState extends State<WallpaperPage> {
                   onTap: _pickPhoto,
                   child:
                       _selected.kind == WallpaperKind.image
-                          ? Image.file(File(_selected.imagePath!), fit: BoxFit.cover)
+                          ? Image(image: localImageProvider(_selected.imagePath!), fit: BoxFit.cover)
                           : Container(
                             color: context.palette.surfaceHigh,
                             child: const Icon(Icons.add_photo_alternate_rounded, color: AppColors.primary),
