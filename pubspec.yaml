@@ -1,7 +1,7 @@
 name: bcc_chat
 description: BCC Chat — a real-time messaging app built with Flutter, Firebase, BLoC and Clean Architecture.
 publish_to: "none"
-version: 1.1.0+2
+version: 1.1.0+3
 
 environment:
   sdk: ">=3.7.0 <4.0.0"
