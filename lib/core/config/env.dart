@@ -18,5 +18,8 @@ abstract final class Env {
   static const companyName = 'BCC Club Chat';
   static const supportPhone = '+13175096666';
   static const supportEmail = 'zidan74@gmail.com';
+
+  /// Public child safety standards (required by Google Play).
+  static const childSafetyUrl = 'https://mutasemjaber.online/child-safety/';
   static const companyAddress = 'UAE, Dubai';
 }

@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import '../../../../app/di.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../core/config/env.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/theme_cubit.dart';
 import '../../../../core/widgets/app_avatar.dart';
@@ -229,6 +231,14 @@ class SettingsPage extends StatelessWidget {
             tr('Private & secure'),
             subtitle: tr('Only the members of a chat can read its messages.'),
             color: AppColors.accent,
+          ),
+          _tile(
+            context,
+            Icons.child_care_rounded,
+            tr('Child safety'),
+            subtitle: tr('Our standards against child sexual abuse and exploitation • Report a concern'),
+            color: AppColors.danger,
+            onTap: () => launchUrl(Uri.parse(Env.childSafetyUrl), mode: LaunchMode.externalApplication),
           ),
         ]),
         _section(context, '', [

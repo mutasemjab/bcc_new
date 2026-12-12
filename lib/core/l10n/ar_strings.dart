@@ -665,5 +665,8 @@ const arStrings = <String, String>{
   'Get BCC Chat PRO': 'احصل على BCC Chat PRO',
   'Unlimited groups, no member limit': 'مجموعات بلا حدود، بدون حد للأعضاء',
   '{0} of {1} free groups used • Restore purchase': 'استخدمت {0} من {1} مجموعات مجانية • استرجاع الشراء',
+  'Child safety': 'سلامة الأطفال',
+  'Our standards against child sexual abuse and exploitation • Report a concern':
+      'معاييرنا ضد الاعتداء الجنسي على الأطفال واستغلالهم • الإبلاغ عن مشكلة',
   'Calls are available in the BCC Chat phone app.': 'المكالمات متاحة في تطبيق BCC Chat على الهاتف.',
 };

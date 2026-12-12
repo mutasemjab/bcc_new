@@ -26,7 +26,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'bccnew-53344.firebasestorage.app',
   );
 
-<<<<<<< HEAD
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: 'AIzaSyBHYkfLK0e4muPmQHosi7t2XXe1Dzofigw',
     appId: '1:165152817211:web:b6a431271ddfeebf1ddc1e',
@@ -35,7 +34,8 @@ class DefaultFirebaseOptions {
     authDomain: 'bccnew-53344.firebaseapp.com',
     storageBucket: 'bccnew-53344.firebasestorage.app',
     measurementId: 'G-P34L8KV96C',
-=======
+  );
+
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCKdbuFQpHDodlB_6WqsnNqkbbx-sV96DY',
     appId: '1:165152817211:ios:9f08dfb27cdeac871ddc1e',
@@ -43,6 +43,5 @@ class DefaultFirebaseOptions {
     projectId: 'bccnew-53344',
     storageBucket: 'bccnew-53344.firebasestorage.app',
     iosBundleId: 'com.ammar.chat',
->>>>>>> 62c8fea0bd1a1c4dffb2572a15bc7f4032698e62
   );
 }
