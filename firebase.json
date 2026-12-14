@@ -26,6 +26,13 @@
     ],
     "rewrites": [
       {
+        "source": "/paypal/**",
+        "function": {
+          "functionId": "paypalReturn",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/join/**",
         "destination": "/join/index.html"
       },
@@ -38,7 +45,10 @@
       {
         "source": "/.well-known/apple-app-site-association",
         "headers": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ]
       },
       {

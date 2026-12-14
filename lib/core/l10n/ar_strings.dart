@@ -664,8 +664,13 @@ const arStrings = <String, String>{
       'تعذر تأكيد الشراء. جرّب "استرجاع الشراء" لاحقاً.',
   'Get BCC Chat PRO': 'احصل على BCC Chat PRO',
   'Unlimited groups, no member limit': 'مجموعات بلا حدود، بدون حد للأعضاء',
-  '{0} of {1} free groups used • Restore purchase': 'استخدمت {0} من {1} مجموعات مجانية • استرجاع الشراء',
+  '{0} of {1} free groups used': 'استخدمت {0} من {1} مجموعات مجانية',
   'Child safety': 'سلامة الأطفال',
+  'Secure payment by PayPal (card or PayPal account). PRO turns on by itself once the payment is done.':
+      'دفع آمن عبر PayPal (بطاقة أو حساب PayPal). يتفعّل PRO تلقائياً بعد إتمام الدفع.',
+  'Pay {0} once with PayPal': 'ادفع {0} مرة واحدة عبر PayPal',
+  'Could not start the PayPal payment. Try again.': 'تعذر بدء الدفع عبر PayPal. حاول مرة أخرى.',
+  'The PayPal payment was not completed.': 'لم تكتمل عملية الدفع عبر PayPal.',
   'Our standards against child sexual abuse and exploitation • Report a concern':
       'معاييرنا ضد الاعتداء الجنسي على الأطفال واستغلالهم • الإبلاغ عن مشكلة',
   'Calls are available in the BCC Chat phone app.': 'المكالمات متاحة في تطبيق BCC Chat على الهاتف.',

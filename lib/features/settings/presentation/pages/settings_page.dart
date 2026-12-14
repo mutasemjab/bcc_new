@@ -198,7 +198,7 @@ class SettingsPage extends StatelessWidget {
             subtitle:
                 user.isPro
                     ? tr('Unlimited groups, no member limit')
-                    : tr('{0} of {1} free groups used • Restore purchase', [
+                    : tr('{0} of {1} free groups used', [
                       user.groupsCreated.clamp(0, UserEntity.freeGroupLimit),
                       UserEntity.freeGroupLimit,
                     ]),

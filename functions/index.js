@@ -404,83 +404,141 @@ exports.onGroupInvite = onDocumentWritten("chats/{chatId}", async (event) => {
   }
 });
 
-// ───────────────────────────── BCC Chat PRO ─────────────────────────────
+// ─────────────────────── BCC Chat PRO — paid with PayPal ───────────────────────
+// Keys live only on the server (functions/.env), never in the app.
+//
+// 1. The app (phone or web) calls createPaypalOrder → opens PayPal's page.
+// 2. After paying, PayPal sends the buyer to <site>/paypal/return (Hosting →
+//    the paypalReturn function), which takes the money, checks it, and marks
+//    the account PRO. The app sees "pro" change on the account by itself.
 
-const { GoogleAuth } = require("google-auth-library");
 const crypto = require("crypto");
+const { onRequest } = require("firebase-functions/v2/https");
 
-const PRO_PRODUCT_ID = "bccchat_pro";
-const ANDROID_PACKAGE = process.env.ANDROID_PACKAGE || "com.bccchat.ammar";
+const PRO_PRICE_USD = "1.99";
+const WEB_APP_URL = process.env.WEB_APP_URL || "https://bccnew-53344.web.app";
 
-/** Google Play: is this purchase token a completed purchase of PRO? */
-async function verifyPlayPurchase(token) {
-  const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/androidpublisher"] });
-  const client = await auth.getClient();
-  const url =
-    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${ANDROID_PACKAGE}` +
-    `/purchases/products/${PRO_PRODUCT_ID}/tokens/${encodeURIComponent(token)}`;
-  const res = await client.request({ url });
-  const p = res.data || {};
-  if (p.purchaseState !== 0) return null; // 0 = purchased (1 cancelled, 2 pending)
-  // Acknowledge on the server too, so Google never auto-refunds it.
-  if (p.acknowledgementState === 0) {
-    await client
-      .request({ url: `${url}:acknowledge`, method: "POST", data: {} })
-      .catch((e) => logger.warn("Acknowledge failed", { error: String(e) }));
+function paypalBase() {
+  return process.env.PAYPAL_MODE === "sandbox" ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com";
+}
+
+async function paypalToken() {
+  const id = process.env.PAYPAL_CLIENT_ID;
+  const secret = process.env.PAYPAL_CLIENT_SECRET;
+  if (!id || !secret) throw new HttpsError("failed-precondition", "PayPal is not set up yet.");
+  const res = await fetch(`${paypalBase()}/v1/oauth2/token`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: "grant_type=client_credentials",
+  });
+  const json = await res.json();
+  if (!res.ok || !json.access_token) {
+    logger.error("PayPal auth failed", { status: res.status, error: json.error });
+    throw new HttpsError("unavailable", "Could not reach PayPal. Try again later.");
   }
-  return { key: p.orderId || token, raw: { orderId: p.orderId || null, purchaseTimeMillis: p.purchaseTimeMillis || null } };
+  return json.access_token;
 }
 
-/** App Store: checks the receipt (set APPLE_SHARED_SECRET in functions/.env). */
-async function verifyAppleReceipt(receipt) {
-  const secret = process.env.APPLE_SHARED_SECRET;
-  if (!secret) throw new HttpsError("failed-precondition", "iPhone purchases are not configured yet.");
-  const body = JSON.stringify({ "receipt-data": receipt, password: secret, "exclude-old-transactions": true });
-  const call = (host) => fetch(`https://${host}/verifyReceipt`, { method: "POST", body }).then((r) => r.json());
-  let r = await call("buy.itunes.apple.com");
-  if (r.status === 21007) r = await call("sandbox.itunes.apple.com"); // TestFlight / sandbox receipt
-  if (r.status !== 0) return null;
-  const items = [...(r.receipt?.in_app || []), ...(r.latest_receipt_info || [])];
-  const item = items.find((i) => i.product_id === PRO_PRODUCT_ID && !i.cancellation_date);
-  if (!item) return null;
-  return { key: item.original_transaction_id, raw: { transactionId: item.original_transaction_id } };
-}
-
-/**
- * The app sends the store purchase here; if the store confirms it, the
- * account becomes PRO for good. One purchase = one BCC Chat account: the same
- * purchase can be restored on new phones of that account, but not used to
- * unlock a different account.
- */
-exports.verifyPurchase = onCall(async (request) => {
+/** Starts a $1.99 PayPal order for the signed-in account; returns PayPal's payment link. */
+exports.createPaypalOrder = onCall(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in first.");
-  const { platform, productId, token } = request.data || {};
-  if (productId !== PRO_PRODUCT_ID || typeof token !== "string" || !token || token.length > 20000) {
-    throw new HttpsError("invalid-argument", "Invalid purchase.");
+  const from = request.data?.from === "web" ? "web" : "app";
+  const token = await paypalToken();
+  const res = await fetch(`${paypalBase()}/v2/checkout/orders`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      intent: "CAPTURE",
+      purchase_units: [
+        { description: "BCC Chat PRO (one-time)", custom_id: uid, amount: { currency_code: "USD", value: PRO_PRICE_USD } },
+      ],
+      application_context: {
+        brand_name: "BCC Chat",
+        user_action: "PAY_NOW",
+        shipping_preference: "NO_SHIPPING",
+        return_url: `${WEB_APP_URL}/paypal/return?from=${from}`,
+        cancel_url: `${WEB_APP_URL}/paypal/cancel?from=${from}`,
+      },
+    }),
+  });
+  const order = await res.json();
+  const approve = (order.links || []).find((l) => l.rel === "approve")?.href;
+  if (!res.ok || !approve) {
+    logger.error("PayPal order failed", { status: res.status, order });
+    throw new HttpsError("unavailable", "Could not start the PayPal payment. Try again.");
   }
+  return { orderId: order.id, approveUrl: approve };
+});
 
-  let result;
-  try {
-    result = platform === "ios" ? await verifyAppleReceipt(token) : await verifyPlayPurchase(token);
-  } catch (e) {
-    if (e instanceof HttpsError) throw e;
-    logger.error("Store verification failed", { uid, platform, error: String(e) });
-    throw new HttpsError("unavailable", "Could not reach the store to confirm the purchase. Try again later.");
+/** Takes the money for an approved order and makes its account PRO. Safe to repeat. */
+async function capturePro(orderId) {
+  const token = await paypalToken();
+  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  let order = await (await fetch(`${paypalBase()}/v2/checkout/orders/${orderId}`, { headers })).json();
+  if (order.status === "APPROVED") {
+    order = await (await fetch(`${paypalBase()}/v2/checkout/orders/${orderId}/capture`, { method: "POST", headers })).json();
   }
-  if (!result) throw new HttpsError("failed-precondition", "The store did not confirm this purchase.");
-
-  const purchaseRef = db.collection("purchases").doc(crypto.createHash("sha256").update(`${platform}:${result.key}`).digest("hex"));
+  const unit = order.purchase_units?.[0];
+  const uid = unit?.custom_id;
+  const capture = unit?.payments?.captures?.[0];
+  const paid =
+    typeof uid === "string" && uid.length > 0 &&
+    order.status === "COMPLETED" &&
+    capture?.status === "COMPLETED" &&
+    capture.amount?.currency_code === "USD" &&
+    capture.amount?.value === PRO_PRICE_USD;
+  if (!paid) {
+    logger.warn("PayPal order not paid", { orderId, status: order.status });
+    return null;
+  }
+  const purchaseRef = db.collection("purchases").doc(crypto.createHash("sha256").update(`paypal:${orderId}`).digest("hex"));
   await db.runTransaction(async (tx) => {
     const existing = await tx.get(purchaseRef);
-    if (existing.exists && existing.get("uid") !== uid) {
-      throw new HttpsError("already-exists", "This purchase already unlocked PRO on another BCC Chat account.");
-    }
     if (!existing.exists) {
-      tx.set(purchaseRef, { uid, platform, productId, ...result.raw, createdAt: FieldValue.serverTimestamp() });
+      tx.set(purchaseRef, { uid, platform: "paypal", orderId, captureId: capture.id, createdAt: FieldValue.serverTimestamp() });
     }
     tx.set(db.collection("users").doc(uid), { pro: true, proSince: FieldValue.serverTimestamp() }, { merge: true });
   });
-  logger.info("PRO activated", { uid, platform });
-  return { pro: true };
+  logger.info("PRO activated via PayPal", { uid, orderId });
+  return uid;
+}
+
+function resultPage(ok, title, body) {
+  const color = ok ? "#22C55E" : "#EF4444";
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>BCC Chat PRO</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F4F8FC;margin:0;
+display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}
+.c{background:#fff;border-radius:24px;padding:36px 28px;max-width:360px;box-shadow:0 10px 40px #0001}
+.i{width:72px;height:72px;border-radius:50%;background:${color};color:#fff;font-size:40px;line-height:72px;margin:0 auto 16px}
+h1{font-size:22px;margin:0 0 8px}p{color:#555;line-height:1.6;margin:0}</style></head>
+<body><div class="c"><div class="i">${ok ? "✓" : "!"}</div><h1>${title}</h1><p>${body}</p></div></body></html>`;
+}
+
+/** PayPal sends the buyer here after paying (or cancelling). */
+exports.paypalReturn = onRequest(async (req, res) => {
+  const from = req.query.from === "web" ? "web" : "app";
+  const orderId = String(req.query.token || "");
+  const cancelled = req.path.endsWith("/cancel");
+  let ok = false;
+  if (!cancelled && /^[A-Z0-9]{5,40}$/.test(orderId)) {
+    try {
+      ok = (await capturePro(orderId)) !== null;
+    } catch (e) {
+      logger.error("PayPal capture failed", { orderId, error: String(e) });
+    }
+  }
+  if (from === "web") return res.redirect(`${WEB_APP_URL}/?paypal=${ok ? "done" : "failed"}`);
+  res.set("Cache-Control", "no-store");
+  if (ok) {
+    return res.send(resultPage(true, "تم الدفع بنجاح 🎉", "حسابك الآن BCC Chat PRO.<br>ارجع إلى التطبيق — سيتم التفعيل تلقائياً."));
+  }
+  if (cancelled) {
+    return res.send(resultPage(false, "تم إلغاء الدفع", "لم يتم خصم أي مبلغ. يمكنك العودة إلى التطبيق والمحاولة مرة أخرى."));
+  }
+  return res.send(resultPage(false, "لم يكتمل الدفع", "لم يتم تأكيد الدفع. ارجع إلى التطبيق وحاول مرة أخرى."));
 });

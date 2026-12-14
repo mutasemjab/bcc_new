@@ -36,7 +36,6 @@ class _ProPaywallPageState extends State<ProPaywallPage> {
   @override
   void initState() {
     super.initState();
-    _store.init();
     _store.addListener(_onStore);
   }
 
@@ -111,23 +110,18 @@ class _ProPaywallPageState extends State<ProPaywallPage> {
                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                         ),
                       )
-                    else if (!_store.supported)
-                      Text(
-                        tr('Buy PRO from the BCC Chat app on your phone — it then works here too.'),
-                        textAlign: TextAlign.center,
-                        style: secondary,
-                      )
                     else ...[
                       GradientButton(
-                        label: tr('Get PRO — {0} once', [_store.price]),
-                        icon: Icons.workspace_premium_rounded,
+                        label: tr('Pay {0} once with PayPal', [ProStore.price]),
+                        icon: Icons.payment_rounded,
                         isLoading: _store.busy,
-                        onPressed: () => _store.buy(me.id),
+                        onPressed: _store.buyWithPaypal,
                       ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: _store.busy ? null : () => _store.restore(me.id),
-                        child: Text(tr('Restore purchase')),
+                      const SizedBox(height: 10),
+                      Text(
+                        tr('Secure payment by PayPal (card or PayPal account). PRO turns on by itself once the payment is done.'),
+                        textAlign: TextAlign.center,
+                        style: secondary.copyWith(fontSize: 12.5),
                       ),
                     ],
                   ],
